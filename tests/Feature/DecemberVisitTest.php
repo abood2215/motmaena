@@ -36,7 +36,7 @@ class DecemberVisitTest extends TestCase
 
         // The only open course: the whole section, the full outline numbered like a contents page
         $this->get('/')->assertOk()
-            ->assertSee('class="cf-title"', false)->assertSee('أسرار الحب')
+            ->assertSee('class="cs-title is-ruqaa"', false)->assertSee('أسرار الحب')->assertSee('سبعة أسئلة يجيب عنها')->assertSee('والأجوبة… في القاعة.')
             ->assertSee('هل يمكن أن يتحول الحب للانتقام أو القتل؟')->assertSee('07')
             ->assertSee('og-secrets-of-love.jpg', false);
         $this->get('/register/secrets-of-love')->assertOk()->assertSee('لماذا يفشل التواصل الجنسي؟')->assertSee('الهيئة العامة للتعليم التطبيقي');

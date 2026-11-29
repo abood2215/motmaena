@@ -82,14 +82,6 @@
     .ps-btn { flex-shrink: 0; background: var(--ink); color: #fff; font-weight: 900; font-size: 15px; padding: 12px 22px; border-radius: 999px; transition: background .2s, transform .2s; }
     .ps-btn:hover { background: #4a0f1b; transform: translateY(-1px); }
     .ps-btn:disabled { opacity: .6; }
-    /* One open course: its name in Ruqaa (the hand the site already uses for "قريباً"), the facts as a quiet list */
-    .cf-title { font-family: 'Aref Ruqaa', 'Tajawal', serif; font-weight: 700; color: var(--wine); font-size: clamp(2.9rem, 7vw, 4.6rem); line-height: 1.5; }
-    .dark .cf-title { color: var(--gold-l); }
-    .cf-facts > div { padding: 14px 0; }
-    .cf-facts > div:first-child { padding-top: 0; }
-    .cf-facts > div + div { border-top: 1px solid var(--line); }
-    .cf-facts dt { font-size: 12px; font-weight: 800; color: var(--muted); }
-    .cf-facts dd { font-weight: 700; color: var(--ink); line-height: 1.7; margin-top: 2px; }
     .lx-course-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
     .lx-course-row + .lx-course-row { border-top: 1px solid var(--line); }
 </style>
@@ -295,59 +287,12 @@
 </section>
 
 {{-- ═══════════════ COURSES ═══════════════ --}}
-@if($courses->isNotEmpty())
+@if($courses->count() === 1)
+{{-- One course open: its own evening section (partials/course-secrets) --}}
+@include('partials.course-secrets', ['c' => $courses->first(), 'deemaOn' => $deemaOn])
+@elseif($courses->isNotEmpty())
 <section id="courses" class="lx-ivory py-16 sm:py-24 scroll-mt-20">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        @if($courses->count() === 1)
-        {{-- One course open: it gets the whole section, set like a printed programme — its name, then the outline as a contents page --}}
-        @php $c = $courses->first(); @endphp
-        @if($isAr)
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap">
-        @endif
-        <article id="course-{{ $c['slug'] }}" class="grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-            <div class="lg:col-span-7">
-                <p class="lx-label mb-3">{{ $t('الدورة القادمة · التسجيل مفتوح', 'Next course · registration open') }}</p>
-                <h2 class="{{ $isAr ? 'cf-title' : 'lx-h1' }}">{{ $c['name'][$lang] }}</h2>
-                <p class="font-bold mt-2 mb-10" style="color: var(--ink)">{{ $t('دورة حضورية مع', 'An in-person course with') }} {{ $c['trainer'][$lang] }}</p>
-
-                @if($c['topics'][$lang])
-                    <p class="text-sm font-bold lx-muted mb-3">{{ $t('محاور الدورة', 'Course outline') }}</p>
-                    <ol class="lx-toc text-[17px]">
-                        @foreach($c['topics'][$lang] as $i => $topic)
-                            <li><span class="lx-toc-n">{{ sprintf('%02d', $i + 1) }}</span><span>{{ $topic }}</span></li>
-                        @endforeach
-                    </ol>
-                @endif
-            </div>
-
-            <aside class="lg:col-span-5 lg:sticky lg:top-28 lx-card p-6 sm:p-8">
-                <dl class="cf-facts">
-                    @foreach([
-                        [$t('اليوم', 'Date'), $c['day'][$lang] . ' ' . $when($c)->translatedFormat('j F Y')],
-                        [$t('الوقت', 'Time'), $c['time'][$lang]],
-                        [$t('المكان', 'Place'), $c['location'][$lang] ?: $t('حضوري · برج أحمد، الكويت', 'In person · Burj Ahmed, Kuwait')],
-                        [$t('الشهادة', 'Certificate'), $c['certificate'][$lang]],
-                    ] as [$term, $value])
-                        @continue(trim((string) $value) === '')
-                        <div><dt>{{ $term }}</dt><dd>{{ $value }}</dd></div>
-                    @endforeach
-                </dl>
-
-                <div class="pt-6 mt-2 border-t" style="border-color: var(--line)">
-                    <p class="text-xs font-extrabold lx-muted mb-2">{{ $t('رسوم الاشتراك', 'Course fee') }}</p>
-                    <p class="lx-price text-4xl">{{ $c['price'] }} <small class="text-sm lx-muted">{{ $kwd }}</small></p>
-                    @if($deemaOn && $c['show_installments'] && !$c['is_full'])<p class="text-xs lx-muted font-semibold mt-2">{{ $t('أو 4 دفعات مع deema', 'or 4 payments with deema') }}</p>@endif
-                    @if($c['seats_left'] !== null)<p class="text-xs font-bold mt-2 {{ $c['is_full'] ? 'text-red-700' : 'lx-muted' }}">{{ $c['is_full'] ? $t('اكتمل العدد', 'Fully booked') : $t('متبقي ' . $c['seats_left'] . ' مقعد', $c['seats_left'] . ' seats left') }}</p>@endif
-                    @if($c['is_full'])
-                        <a href="{{ route('course.register', $c['slug']) }}" class="lx-btn lx-btn-outline w-full mt-6">{{ $t('بلّغني بالموعد القادم', 'Notify me') }}</a>
-                    @else
-                        <a href="{{ route('course.register', $c['slug']) }}" class="lx-btn lx-btn-primary w-full mt-6">{{ $t('التسجيل في الدورة', 'Register for the course') }}</a>
-                    @endif
-                </div>
-            </aside>
-        </article>
-        @else
         <div class="max-w-2xl mb-12">
             <p class="lx-label mb-3">{{ $t('التسجيل مفتوح', 'Registration open') }}</p>
             <h2 class="lx-h2">{{ $t('الدورات القادمة', 'Upcoming courses') }}</h2>
@@ -402,7 +347,6 @@
             </article>
             @endforeach
         </div>
-        @endif
 
         @if($bundle)
         <div class="lx-ink rounded-[14px] mt-6 p-7 sm:p-9 flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
