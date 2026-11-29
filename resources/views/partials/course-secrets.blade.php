@@ -1,4 +1,4 @@
-{{-- The one open course, as its own evening section: the name in Ruqaa, the trainer seen through a keyhole,
+{{-- The one open course, as its own evening section: the name in Ruqaa, the trainer in an arch,
      and the outline shown one question at a time on a "stage" (numbers 01…07 to jump; it moves on by itself, slowly).
      Without JavaScript the outline is a plain numbered list. $c = CourseOffer::toOfferArray(), $deemaOn = deema is set up. --}}
 @php
@@ -64,10 +64,13 @@
     .cs-dot:focus-visible { outline: 1px solid var(--n-gold); outline-offset: 2px; }
     .cs-hook { color: var(--n-gold); font-weight: 700; font-size: 1.05rem; }
 
-    /* Keyhole: the trainer, seen through it */
-    .cs-key { width: min(62vw, 230px); }
-    @media (min-width: 1024px) { .cs-key { width: 100%; max-width: 330px; } }
-    .cs-key svg { display: block; width: 100%; height: auto; overflow: visible; }
+    /* The trainer in an arch, toned into the evening colours, the photo sinking into the dark at the bottom */
+    .cs-arch { position: relative; width: min(62vw, 240px); }
+    @media (min-width: 1024px) { .cs-arch { width: 100%; max-width: 320px; } }
+    .cs-arch::before { content: ''; position: absolute; inset: -12px; border: 1px solid rgba(201, 166, 107, .55); border-radius: 999px 999px 6px 6px; pointer-events: none; }
+    .cs-arch-ph { position: relative; aspect-ratio: 3 / 4.2; border-radius: 999px 999px 4px 4px; overflow: hidden; background: #2b1219; }
+    .cs-arch-ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; filter: saturate(.85) sepia(.18) contrast(1.02); }
+    .cs-arch-ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(60, 18, 26, .28) 0%, rgba(60, 18, 26, .06) 40%, rgba(21, 10, 13, .55) 80%, #150a0d 100%); }
 
     .cs-facts { border-top: 1px solid var(--n-line); }
     .cs-facts dt { font-size: 12px; font-weight: 800; color: var(--n-muted); }
@@ -82,27 +85,12 @@
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl py-16 sm:py-24">
         <div class="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
 
-            {{-- Keyhole (first on phones: the first thing you see) --}}
+            {{-- The trainer in an arch (first on phones: the first thing you see) --}}
             <figure class="lg:col-span-5 lg:order-2 flex flex-col items-center">
-                <div class="cs-key">
-                    <svg viewBox="0 0 300 500" role="img" aria-label="{{ $c['trainer'][$csLang] }}">
-                        <defs>
-                            <clipPath id="cs-keyhole"><path d="M200 259 A120 120 0 1 0 100 259 L62 470 H238 Z"/></clipPath>
-                            {{-- warm light behind him, as if through a keyhole; the robe sinks into the dark at the bottom --}}
-                            <radialGradient id="cs-light" cx="150" cy="140" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2d6a8"/><stop offset=".28" stop-color="#bf7c50"/><stop offset=".6" stop-color="#5c2029"/><stop offset="1" stop-color="#1a0b0f"/></radialGradient>
-                            <linearGradient id="cs-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".42" stop-color="#150a0d" stop-opacity="0"/><stop offset=".8" stop-color="#150a0d" stop-opacity=".7"/><stop offset="1" stop-color="#150a0d" stop-opacity=".97"/></linearGradient>
-                            <filter id="cs-warm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 .9 0 0 0  0 0 .74 0 0  0 0 0 1 0"/></filter>
-                        </defs>
-                        <g clip-path="url(#cs-keyhole)">
-                            <rect width="300" height="500" fill="url(#cs-light)"/>
-                            <image href="{{ asset('photos/dr-tariq-hero.webp') }}" x="-63" y="38" width="406" height="442" filter="url(#cs-warm)"/>
-                            <rect width="300" height="500" fill="url(#cs-fade)"/>
-                        </g>
-                        <path d="M200 259 A120 120 0 1 0 100 259 L62 470 H238 Z" fill="none" stroke="#c9a66b" stroke-width="1.2"/>
-                        <path d="M209 263 A130 130 0 1 0 91 263 L52 480 H248 Z" fill="none" stroke="#c9a66b" stroke-opacity=".35" stroke-width="1"/>
-                    </svg>
+                <div class="cs-arch">
+                    <div class="cs-arch-ph"><img src="{{ asset('photos/dr-tariq-smile.webp') }}" alt="{{ $c['trainer'][$csLang] }}" width="900" height="1486" loading="lazy"></div>
                 </div>
-                <figcaption class="mt-5 text-center">
+                <figcaption class="mt-7 text-center">
                     <span class="block font-extrabold" style="color: var(--n-ink)">{{ $c['trainer'][$csLang] }}</span>
                     <span class="block text-xs font-semibold mt-1" style="color: var(--n-muted)">{{ config('doctor.title.' . $csLang) }}</span>
                 </figcaption>
