@@ -35,7 +35,7 @@ class NovemberCoursesTest extends TestCase
         $this->assertSame('2026-11-11', $pfa->date->toDateString());
         $this->assertSame('AS1', $pfa->center_course_code);
         $this->assertSame('2026-11-25', $cs->date->toDateString());
-        $this->assertSame('psychological-first-aid', CourseOffer::featured()->slug);
+        $this->assertSame('secrets-of-love', CourseOffer::featured()->slug); // December's course has taken over the homepage since
         $this->assertCount(7, $pfa->toOfferArray()['topics']['ar']);
         $this->assertCount(6, $cs->toOfferArray()['topics']['ar']);
         $this->assertFileExists(public_path($pfa->share_image));
@@ -43,7 +43,7 @@ class NovemberCoursesTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee('الإسعافات النفسية الأولية')->assertSee('مهارات التواصل وفن الحوار')
-            ->assertSee('og-psychological-first-aid.jpg', false);
+            ->assertSee('og-secrets-of-love.jpg', false); // the homepage shares the featured (December) course
         $this->get('/register/psychological-first-aid')->assertOk()->assertSee('كيف تتعامل مع من يريد الانتحار')->assertSee('الهيئة العامة للتعليم التطبيقي');
         $this->get('/register/communication-skills')->assertOk()->assertSee('خصائص المتحدث المؤثر');
         $this->get('/register/anger-management')->assertOk()->assertSee('انتهت هذه الدورة')->assertSee('content="noindex, follow"', false); // held: the old link explains it ended

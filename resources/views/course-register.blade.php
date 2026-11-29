@@ -263,11 +263,11 @@
                 @if($offer['topics'][$lang])
                 <div>
                     <h2 class="lx-h2 !text-2xl mb-5">{{ $isAr ? 'محاور الدورة' : 'Course topics' }}</h2>
-                    <ul class="space-y-2.5 text-[16px]">
-                        @foreach($offer['topics'][$lang] as $topic)
-                            <li class="lx-topic">@include('partials.lx-icon', ['i' => 'check']){{ $topic }}</li>
+                    <ol class="lx-toc text-[16px]">
+                        @foreach($offer['topics'][$lang] as $i => $topic)
+                            <li><span class="lx-toc-n">{{ sprintf('%02d', $i + 1) }}</span><span>{{ $topic }}</span></li>
                         @endforeach
-                    </ul>
+                    </ol>
                 </div>
                 @endif
 

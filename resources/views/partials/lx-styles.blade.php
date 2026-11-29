@@ -51,6 +51,11 @@
     .lx-choice input:checked + span .lx-dot::after { content: ''; width: 8px; height: 8px; border-radius: 99px; background: var(--wine); }
     .lx-topic { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; color: var(--body); line-height: 1.7; }
     .lx-topic .lx-ico { width: 18px; height: 18px; margin-top: 4px; stroke: var(--gold); }
+    /* Course outline as a contents page: numbered lines between hairlines */
+    .lx-toc { border-top: 1px solid var(--line); }
+    .lx-toc li { display: flex; align-items: baseline; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); font-weight: 700; color: var(--ink); line-height: 1.7; }
+    .lx-toc .lx-toc-n { flex-shrink: 0; min-width: 1.7em; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .lx-toc-sm li { padding: 9px 0; gap: 12px; font-weight: 600; color: var(--body); }
     .lx-icon-ring { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--paper); }
     .lx-section { padding-block: 4rem; }
     @media (min-width: 640px) { .lx-section { padding-block: 6rem; } }

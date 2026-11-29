@@ -43,10 +43,17 @@
       <div class="full">
         <input type="hidden" name="dr_tariq_thursday" value="0">
         <label class="check"><input type="checkbox" name="dr_tariq_thursday" value="1" @checked(old('dr_tariq_thursday', $settings['dr_tariq_thursday']) === '1')> 📅 إظهار "اطلب موعدك مع د. طارق" (الرئيسية وصفحة الاستشارات)</label>
-        <label style="display:block;margin-top:8px">يوم استقبال د. طارق (اختياري)
-          <input type="date" name="dr_tariq_date" value="{{ old('dr_tariq_date', $settings['dr_tariq_date']) }}" style="max-width:220px">
-        </label>
-        <p class="hint">الطلبات بتوصل لنظام المركز (صفحة "مواعيد د. طارق الحبيب" + إشعار 📅 للسكرتارية)، وبتطلع كمان بصفحة الاستشارات هون. اترك التاريخ فاضي = حجز مفتوح (حضوري أو هاتفي). وإذا حطيت يوم محدد، القسم بيعرضه مع عدّاد، وبيختفي لحاله بعد ما يمرّ. شيل الصح إذا اكتملت المواعيد.</p>
+        @php
+            $drtDays = array_values(array_filter((array) old('dr_tariq_days', explode(',', (string) ($settings['dr_tariq_days'] ?? '')))));
+            $drtSlots = max(8, count($drtDays) + 2);
+        @endphp
+        <label style="display:block;margin-top:8px">أيام زيارة د. طارق (اختياري)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          @for($i = 0; $i < $drtSlots; $i++)
+            <input type="date" name="dr_tariq_days[]" value="{{ $drtDays[$i] ?? '' }}" style="max-width:170px" aria-label="يوم زيارة {{ $i + 1 }}">
+          @endfor
+        </div>
+        <p class="hint">الطلبات بتوصل لنظام المركز (صفحة "مواعيد د. طارق الحبيب" + إشعار 📅 للسكرتارية)، وبتطلع كمان بصفحة الاستشارات هون. حط كل يوم بخانة: الأيام المتتالية بتنعرض كزيارة وحدة (الزيارة الأولى، الثانية…)، والزائر بيختار اليوم اللي بيناسبه وبيوصل اليوم مع الطلب. اليوم اللي بيمرّ بينشطب لحاله، وبعد آخر يوم القسم بيختفي. كل الخانات فاضية = حجز مفتوح (حضوري أو هاتفي). شيل الصح إذا اكتملت المواعيد.</p>
       </div>
       <div class="full">
         <input type="hidden" name="psych_soon" value="0">

@@ -92,6 +92,7 @@ class CourseOffer extends Model
             'slug'        => $this->slug,
             'active'      => $this->is_active,
             'title'       => $pair('title'),
+            'name'        => ['ar' => self::shortTitle($pair('title')['ar']), 'en' => self::shortTitle($pair('title')['en'])],
             'trainer'     => $pair('trainer'),
             'price'       => rtrim(rtrim(number_format((float) $this->price, 3, '.', ''), '0'), '.'),
             'date'        => $date->toDateString(),
@@ -132,6 +133,14 @@ class CourseOffer extends Model
             "--c1:{$hex}", '--c2:' . $mix(.18), '--c3:' . $mix(.35), '--c4:' . $mix(.5),
             '--cb:' . $mix(.1), '--ca:' . $mix(.72), '--cbg:' . $mix(.92), '--ct:' . $mix(.94), '--cbd:' . $mix(.82),
         ]);
+    }
+
+    /** The title without the word "course" ("دورة أسرار الحب" → "أسرار الحب"), for places that already say it is a course. */
+    public static function shortTitle(string $title): string
+    {
+        $short = trim(preg_replace(['/^دورة\s+/u', '/\s+course$/i', '/^course:?\s+/i'], '', trim($title)));
+
+        return $short !== '' ? $short : trim($title);
     }
 
     /** Best-effort start time for the countdown, read from the Arabic/English time text ("7:00 - 9:00 مساءً"). */

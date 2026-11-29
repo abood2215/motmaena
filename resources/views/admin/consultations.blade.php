@@ -501,7 +501,7 @@ tr.row-new:hover td{background:#fef9e0}
                   @if($b->name)<div style="font-size:12px;font-weight:700;margin-top:4px">{{ $b->name }}</div>@endif
                 </td>
                 <td>
-                  @if($b->kind === 'dr_tariq')<div style="font-size:11px;font-weight:800;color:#6d1b2b;margin-bottom:3px">📅 موعد مع د. طارق (الخميس)</div>@endif
+                  @if($b->kind === 'dr_tariq')<div style="font-size:11px;font-weight:800;color:#6d1b2b;margin-bottom:3px">📅 موعد مع د. طارق@if($b->preferred_date) · {{ $b->preferred_date->locale('ar')->translatedFormat('l j F') }}@endif</div>@endif
                   <span class="type-tag">{{ $b->problem_type }}</span>
                   @if($b->mode)<div style="font-size:11px;color:#6b7280;margin-top:3px">{{ $b->mode }}</div>@endif
                   @if($b->kind === 'dr_tariq')

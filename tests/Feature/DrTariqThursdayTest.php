@@ -20,6 +20,7 @@ class DrTariqThursdayTest extends TestCase
         Cache::flush();
         config(['services.center.url' => 'https://center.test', 'services.center.token' => 'center-token']);
         $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        SiteSetting::setMany(['dr_tariq_days' => '']); // open booking (the December migration sets visit days)
     }
 
     public function test_open_booking_shows_on_the_homepage_and_consultations_page(): void
@@ -34,23 +35,23 @@ class DrTariqThursdayTest extends TestCase
 
         SiteSetting::setMany(['dr_tariq_thursday' => '0']);
         $this->get('/')->assertDontSee('id="dr-tariq"', false);
-        $this->withSession(['admin_auth' => true])->get('/admin/content')->assertSee('يوم استقبال د. طارق');
+        $this->withSession(['admin_auth' => true])->get('/admin/content')->assertSee('أيام زيارة د. طارق');
     }
 
-    public function test_a_set_day_is_shown_and_hides_after_it(): void
+    public function test_set_visit_days_are_shown_and_the_box_hides_after_the_last(): void
     {
-        SiteSetting::setMany(['dr_tariq_date' => '2026-10-29']);
-        $this->get('/')->assertSee('احجز مكانك يوم الخميس')->assertSee('يوم الخميس 29 أكتوبر');
+        SiteSetting::setMany(['dr_tariq_days' => '2026-10-29']);
+        $this->get('/')->assertSee('اختر اليوم الأنسب لك')->assertSee('أيام الزيارة')->assertSee('value="2026-10-29"', false);
 
         $this->travelTo('2026-10-30 10:00:00');
         $this->get('/')->assertDontSee('id="dr-tariq"', false);
 
-        // Clearing the day in the admin goes back to open booking
+        // Clearing the days in the admin goes back to open booking
         $this->withSession(['admin_auth' => true])->post('/admin/content/settings', [
             'whatsapp' => '96555665161', 'phone' => '96599880140', 'address_ar' => 'الكويت', 'gift_code_kwd' => '10',
-            'dr_tariq_thursday' => '1', 'dr_tariq_date' => '', 'psych_soon' => '1',
+            'dr_tariq_thursday' => '1', 'dr_tariq_days' => ['', ''], 'psych_soon' => '1',
         ])->assertSessionHas('ok');
-        $this->get('/')->assertSee('id="dr-tariq"', false)->assertSee('اطلب موعد استشارتك');
+        $this->get('/')->assertSee('id="dr-tariq"', false)->assertSee('اطلب موعد استشارتك')->assertDontSee('اختر اليوم الأنسب لك');
     }
 
     public function test_a_request_is_saved_and_sent_to_the_center_system(): void
@@ -73,7 +74,7 @@ class DrTariqThursdayTest extends TestCase
             && $r['topic'] === \App\Http\Controllers\DrTariqController::TOPIC && $r['mode'] === 'هاتفية' && $r['notes'] === 'بخصوص ابني');
 
         $this->withSession(['admin_auth' => true])->get('/admin/consultations')
-            ->assertSee('موعد مع د. طارق (الخميس)')->assertSee('سارة')->assertSee('✓ وصل للكول سنتر');
+            ->assertSee('موعد مع د. طارق')->assertSee('سارة')->assertSee('✓ وصل للكول سنتر');
     }
 
     public function test_only_the_phone_is_required_and_a_connection_problem_never_loses_the_request(): void

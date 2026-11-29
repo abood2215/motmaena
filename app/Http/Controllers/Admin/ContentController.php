@@ -32,11 +32,18 @@ class ContentController extends Controller
             'announcement_ar' => 'nullable|string|max:160',
             'announcement_en' => 'nullable|string|max:160',
             'gift_code_kwd'   => 'nullable|numeric|min:0|max:1000',
-            'dr_tariq_date'   => 'nullable|date_format:Y-m-d',
+            'dr_tariq_days'   => 'nullable|array|max:31',
+            'dr_tariq_days.*' => 'nullable|date_format:Y-m-d',
         ], [
             'whatsapp.digits_between' => 'رقم الواتساب غير صحيح — اكتبه مع مفتاح الدولة مثل 96556551112',
             'phone.digits_between'    => 'رقم الهاتف غير صحيح — اكتبه مع مفتاح الدولة مثل 96556551112',
+            'dr_tariq_days.*.date_format' => 'تاريخ زيارة د. طارق غير صحيح',
         ]);
+
+        // Visit days: the filled date boxes, as one sorted list "Y-m-d,Y-m-d,…" (all empty = open booking)
+        if (array_key_exists('dr_tariq_days', $data)) {
+            $data['dr_tariq_days'] = collect($data['dr_tariq_days'] ?? [])->filter()->unique()->sort()->implode(',');
+        }
 
         if ($request->has('dr_tariq_thursday')) $data['dr_tariq_thursday'] = $request->boolean('dr_tariq_thursday') ? '1' : '0';
         if ($request->has('psych_soon')) $data['psych_soon'] = $request->boolean('psych_soon') ? '1' : '0';
@@ -47,7 +54,7 @@ class ContentController extends Controller
         }
 
         // Text fields may be cleared; referral numbers left out of the form keep their current value
-        $clearable = ['address_en', 'announcement_ar', 'announcement_en', 'dr_tariq_date'];
+        $clearable = ['address_en', 'announcement_ar', 'announcement_en', 'dr_tariq_days'];
         SiteSetting::setMany(array_filter($data, fn ($v, $k) => $v !== null || in_array($k, $clearable, true), ARRAY_FILTER_USE_BOTH));
 
         return back()->with('ok', 'تم حفظ معلومات الموقع');
