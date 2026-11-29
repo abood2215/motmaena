@@ -88,9 +88,16 @@
                     <svg viewBox="0 0 300 500" role="img" aria-label="{{ $c['trainer'][$csLang] }}">
                         <defs>
                             <clipPath id="cs-keyhole"><path d="M200 259 A120 120 0 1 0 100 259 L62 470 H238 Z"/></clipPath>
+                            {{-- warm light behind him, as if through a keyhole; the robe sinks into the dark at the bottom --}}
+                            <radialGradient id="cs-light" cx="150" cy="140" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2d6a8"/><stop offset=".28" stop-color="#bf7c50"/><stop offset=".6" stop-color="#5c2029"/><stop offset="1" stop-color="#1a0b0f"/></radialGradient>
+                            <linearGradient id="cs-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".42" stop-color="#150a0d" stop-opacity="0"/><stop offset=".8" stop-color="#150a0d" stop-opacity=".7"/><stop offset="1" stop-color="#150a0d" stop-opacity=".97"/></linearGradient>
+                            <filter id="cs-warm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 .9 0 0 0  0 0 .74 0 0  0 0 0 1 0"/></filter>
                         </defs>
-                        <rect x="62" y="30" width="176" height="440" fill="#0d0708" clip-path="url(#cs-keyhole)"/>
-                        <image href="{{ asset('photos/dr-tariq-smile.webp') }}" x="-28" y="-6" width="356" height="588" preserveAspectRatio="xMidYMin slice" clip-path="url(#cs-keyhole)"/>
+                        <g clip-path="url(#cs-keyhole)">
+                            <rect width="300" height="500" fill="url(#cs-light)"/>
+                            <image href="{{ asset('photos/dr-tariq-hero.webp') }}" x="-63" y="38" width="406" height="442" filter="url(#cs-warm)"/>
+                            <rect width="300" height="500" fill="url(#cs-fade)"/>
+                        </g>
                         <path d="M200 259 A120 120 0 1 0 100 259 L62 470 H238 Z" fill="none" stroke="#c9a66b" stroke-width="1.2"/>
                         <path d="M209 263 A130 130 0 1 0 91 263 L52 480 H248 Z" fill="none" stroke="#c9a66b" stroke-opacity=".35" stroke-width="1"/>
                     </svg>
