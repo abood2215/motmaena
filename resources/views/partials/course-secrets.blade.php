@@ -79,11 +79,11 @@
 </style>
 
 <section id="courses" class="cs lx scroll-mt-20" dir="{{ $csAr ? 'rtl' : 'ltr' }}" data-track-location="course-feature">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl py-16 sm:py-24">
         <div class="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
 
             {{-- Keyhole (first on phones: the first thing you see) --}}
-            <figure class="lg:col-span-4 lg:order-2 flex flex-col items-center">
+            <figure class="lg:col-span-5 lg:order-2 flex flex-col items-center">
                 <div class="cs-key">
                     <svg viewBox="0 0 300 500" role="img" aria-label="{{ $c['trainer'][$csLang] }}">
                         <defs>
@@ -101,7 +101,7 @@
                 </figcaption>
             </figure>
 
-            <div class="lg:col-span-8 lg:order-1">
+            <div class="lg:col-span-7 lg:order-1">
                 <p class="cs-label mb-4">{{ $csT('دورة', 'Course') }} · {{ $c['day'][$csLang] }} {{ $csDate->translatedFormat('j F') }}{{ $csEvening ? $csT(' · مساءً', ' · evening') : '' }}</p>
                 <h2 class="cs-title {{ $csAr ? 'is-ruqaa' : '' }}">{{ $c['name'][$csLang] }}</h2>
                 <p class="cs-lede mt-3 mb-10 max-w-2xl">{{ $csLede }}</p>
