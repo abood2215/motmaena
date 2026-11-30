@@ -36,8 +36,9 @@ class DecemberVisitTest extends TestCase
 
         // The only open course: the whole section, the full outline numbered like a contents page
         $this->get('/')->assertOk()
-            ->assertSee('class="cs-title is-ruqaa"', false)->assertSee('أسرار الحب')->assertSee('سبعة أسئلة يجيب عنها')->assertSee('والأجوبة… في القاعة.')
-            ->assertSee('هل يمكن أن يتحول الحب للانتقام أو القتل؟')->assertSee('07')
+            ->assertSee('class="cs-title is-ruqaa"', false)->assertSee('أسرار الحب')->assertSee('سبعة أسئلة يجيب عنها')
+            ->assertSee('الزواج التقليدي أم الزواج عن حب؟')->assertSee('هل يمكن أن يتحول الحب للانتقام أو القتل؟')->assertSee('07')
+            ->assertDontSee('data-cs-stage', false)                // the outline is a still list, nothing rotates
             ->assertSee('og-secrets-of-love.jpg', false);
         $this->get('/register/secrets-of-love')->assertOk()->assertSee('لماذا يفشل التواصل الجنسي؟')->assertSee('الهيئة العامة للتعليم التطبيقي');
         $this->get('/sitemap.xml')->assertSee('/register/secrets-of-love', false);

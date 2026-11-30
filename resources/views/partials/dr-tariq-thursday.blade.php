@@ -15,7 +15,6 @@
     $drtToday = now('Asia/Kuwait')->startOfDay();
     $drtFmt = fn (\Carbon\Carbon $d, string $f) => $d->copy()->locale($drtLang)->translatedFormat($f);
     $drtMonths = $drtUpcoming->map(fn ($d) => $drtFmt($d, 'F Y'))->unique()->implode(' – ');
-    $drtMonthWord = $drtUpcoming->first() ? $drtFmt($drtUpcoming->first(), 'F') : '';
     // A course held on one of the visit days is marked on its calendar leaf, with a line under the calendar
     $drtCourses = $drtDated
         ? \App\Models\CourseOffer::upcoming()->filter(fn ($c) => $drtUpcoming->contains(fn ($d) => $d->toDateString() === $c->date->toDateString()))->map->toOfferArray()->keyBy('date')
@@ -53,9 +52,6 @@
         .tk-notch.a { top: -15px; inset-inline-start: -15px; inset-inline-end: auto; }
         .tk-notch.b { top: auto; bottom: -15px; inset-inline-start: -15px; inset-inline-end: auto; }
     }
-    /* The month, very large and faint, behind the calendar */
-    .tk-month { position: absolute; inset-inline-end: 26px; top: -22px; font-family: 'Aref Ruqaa', 'Tajawal', serif; font-weight: 700; font-size: clamp(7rem, 16vw, 12rem); line-height: 1; color: var(--wine); opacity: .055; pointer-events: none; user-select: none; white-space: nowrap; }
-    .dark .tk-month { color: var(--gold-l); opacity: .07; }
     .tk-stub .lx-choice > span { padding: 12px; gap: 8px; font-size: 14px; white-space: nowrap; }
     @media (max-width: 420px) { .tk-stub .lx-choice > span { padding: 11px 9px; gap: 6px; font-size: 13px; } }
     .tk-avatar { width: 64px; height: 64px; flex-shrink: 0; margin: 6px; border-radius: 99px; overflow: hidden; background: var(--ivory); box-shadow: 0 0 0 1px var(--gold), 0 0 0 5px var(--paper), 0 0 0 6px color-mix(in srgb, var(--gold) 40%, transparent); }
@@ -103,7 +99,6 @@
 
             {{-- The ticket: who, and the days --}}
             <div class="tk-main">
-                <span class="tk-month" aria-hidden="true">{{ $drtMonthWord }}</span>
 
                 <div class="relative flex items-center gap-x-5 pb-6 mb-7 border-b" style="border-color: var(--line)">
                     <div class="tk-avatar"><img src="{{ asset('courses-img/dr-tariq-thumb.webp') }}" alt="{{ config('doctor.name.' . $drtLang) }}" width="256" height="256" loading="lazy"></div>

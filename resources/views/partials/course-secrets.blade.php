@@ -1,6 +1,6 @@
 {{-- The one open course, as its own evening section: the name in Ruqaa, the trainer in an arch,
-     and the outline shown one question at a time on a "stage" (numbers 01…07 to jump; it moves on by itself, slowly).
-     Without JavaScript the outline is a plain numbered list. $c = CourseOffer::toOfferArray(), $deemaOn = deema is set up. --}}
+     and the outline as one calm numbered list, all of it at once (nothing moves, nothing to wait for).
+     $c = CourseOffer::toOfferArray(), $deemaOn = deema is set up. --}}
 @php
     $csAr = app()->getLocale() == 'ar';
     $csLang = $csAr ? 'ar' : 'en';
@@ -42,27 +42,11 @@
     .cs-title.is-ruqaa { font-family: 'Aref Ruqaa', 'Tajawal', serif; font-weight: 700; line-height: 1.45; font-size: clamp(3.2rem, 8.5vw, 6.2rem); }
     .cs-lede { color: var(--n-body); font-weight: 600; font-size: 1.1rem; line-height: 1.9; }
 
-    /* The stage: one question at a time, large; the numbers jump to any of them */
+    /* The outline: every question at once, a numbered list on hairlines — read at a glance */
     .cs-qs { border-top: 1px solid var(--n-line); }
-    .cs-q { display: flex; gap: 16px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--n-line); }
-    .cs-q p { color: var(--n-ink); font-weight: 700; line-height: 1.6; }
-    .cs-n { flex-shrink: 0; font-size: 13px; font-weight: 800; letter-spacing: .08em; color: var(--n-gold); font-variant-numeric: tabular-nums; }
-    .cs-index { display: none; }
-    .cs-stage.is-live .cs-qs { display: grid; border: 0; min-height: 0; }
-    .cs-stage.is-live .cs-q { grid-area: 1 / 1; display: block; padding: 0; border: 0; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s; }
-    .cs-stage.is-live .cs-q.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease .35s, transform .6s ease .35s, visibility 0s linear .35s; }
-    .cs-stage.is-live .cs-q .cs-n { display: block; margin-bottom: 14px; font-size: 14px; }
-    .cs-stage.is-live .cs-q p { font-size: clamp(1.55rem, 3.4vw, 2.5rem); font-weight: 800; line-height: 1.45; text-wrap: balance; }
-    .cs-stage.is-live .cs-index { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; }
-    .cs-dot { position: relative; min-width: 42px; padding: 10px 4px 12px; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--n-muted); font-variant-numeric: tabular-nums; transition: color .2s; }
-    .cs-dot::after { content: ''; position: absolute; inset-inline: 4px; bottom: 4px; height: 1px; background: var(--n-line); }
-    .cs-dot i { position: absolute; inset-inline-start: 4px; bottom: 4px; height: 1px; width: 0; background: var(--n-gold); z-index: 1; }
-    .cs-dot:hover, .cs-dot.on { color: var(--n-ink); }
-    .cs-dot.on i { width: calc(100% - 8px); }
-    .cs-stage.is-playing .cs-dot.on i { width: 0; animation: cs-fill var(--cs-ms, 5200ms) linear forwards; }
-    @keyframes cs-fill { to { width: calc(100% - 8px); } }
-    .cs-dot:focus-visible { outline: 1px solid var(--n-gold); outline-offset: 2px; }
-    .cs-hook { color: var(--n-gold); font-weight: 700; font-size: 1.05rem; }
+    .cs-q { display: flex; gap: 18px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--n-line); }
+    .cs-q p { color: var(--n-ink); font-weight: 700; font-size: 1.08rem; line-height: 1.65; }
+    .cs-n { flex-shrink: 0; min-width: 22px; font-size: 13px; font-weight: 800; letter-spacing: .08em; color: var(--n-gold); font-variant-numeric: tabular-nums; }
 
     /* The trainer in an arch, toned into the evening colours, the photo sinking into the dark at the bottom */
     .cs-arch { position: relative; width: min(62vw, 240px); }
@@ -78,7 +62,6 @@
     @media (min-width: 640px) { .cs-facts > div + div { border-inline-start: 1px solid var(--n-line); } }
     @media (max-width: 639px) { .cs-facts > div + div { border-top: 1px solid var(--n-line); } }
     .cs-link { color: var(--n-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--n-gold); }
-    @media (prefers-reduced-motion: reduce) { .cs-stage.is-live .cs-q, .cs-stage.is-live .cs-q.on { transition: none; transform: none; } }
 </style>
 
 <section id="courses" class="cs lx scroll-mt-20" dir="{{ $csAr ? 'rtl' : 'ltr' }}" data-track-location="course-feature">
@@ -102,21 +85,11 @@
                 <p class="cs-lede mt-3 mb-10 max-w-2xl">{{ $csLede }}</p>
 
                 @if($csCount)
-                <div class="cs-stage" data-cs-stage>
-                    <ol class="cs-qs" aria-label="{{ $csT('محاور الدورة', 'Course outline') }}">
-                        @foreach($csTopics as $i => $topic)
-                            <li class="cs-q {{ $i === 0 ? 'on' : '' }}"><span class="cs-n">{{ sprintf('%02d', $i + 1) }}@if($csCount > 1)<span style="color: var(--n-muted)"> / {{ sprintf('%02d', $csCount) }}</span>@endif</span><p>{{ $topic }}</p></li>
-                        @endforeach
-                    </ol>
-                    @if($csCount > 1)
-                    <div class="cs-index" aria-hidden="true">
-                        @foreach($csTopics as $i => $topic)
-                            <button type="button" class="cs-dot {{ $i === 0 ? 'on' : '' }}" data-i="{{ $i }}" tabindex="-1" title="{{ $topic }}">{{ sprintf('%02d', $i + 1) }}<i></i></button>
-                        @endforeach
-                    </div>
-                    @endif
-                    @if($csAsks)<p class="cs-hook mt-8">{{ $csT('والأجوبة… في القاعة.', 'The answers are in the room.') }}</p>@endif
-                </div>
+                <ol class="cs-qs" aria-label="{{ $csT('محاور الدورة', 'Course outline') }}">
+                    @foreach($csTopics as $i => $topic)
+                        <li class="cs-q"><span class="cs-n">{{ sprintf('%02d', $i + 1) }}</span><p>{{ $topic }}</p></li>
+                    @endforeach
+                </ol>
                 @endif
             </div>
         </div>
@@ -147,44 +120,3 @@
         </div>
     </div>
 </section>
-
-<script>
-// The stage: one question at a time. Moves on every few seconds while in view (never with reduced motion);
-// a tap on a number shows that question and stops the moving.
-(function () {
-    var stage = document.querySelector('[data-cs-stage]');
-    if (!stage) return;
-    var qs = stage.querySelectorAll('.cs-q'), dots = stage.querySelectorAll('.cs-dot');
-    if (qs.length < 2) return;
-    stage.classList.add('is-live');
-    var index = stage.querySelector('.cs-index');
-    if (index) { index.removeAttribute('aria-hidden'); dots.forEach(function (d) { d.removeAttribute('tabindex'); }); }
-    var ms = 5200, i = 0, timer = null, stopped = false, seen = false;
-    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    stage.style.setProperty('--cs-ms', ms + 'ms');
-    function show(n) {
-        i = (n + qs.length) % qs.length;
-        qs.forEach(function (q, k) { q.classList.toggle('on', k === i); });
-        dots.forEach(function (d, k) { d.classList.toggle('on', k === i); d.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
-    }
-    function play() {
-        if (stopped || calm || timer) return;
-        stage.classList.add('is-playing');
-        // restart the line under the current number
-        dots.forEach(function (d) { var b = d.querySelector('i'); b.style.animation = 'none'; b.offsetWidth; b.style.animation = ''; });
-        timer = setInterval(function () { show(i + 1); dots.forEach(function (d) { var b = d.querySelector('i'); b.style.animation = 'none'; b.offsetWidth; b.style.animation = ''; }); }, ms);
-    }
-    function pause() { clearInterval(timer); timer = null; stage.classList.remove('is-playing'); }
-    dots.forEach(function (d) {
-        d.addEventListener('click', function () { stopped = true; pause(); show(+d.dataset.i); });
-    });
-    stage.addEventListener('mouseenter', pause);
-    stage.addEventListener('mouseleave', function () { if (seen) play(); });
-    if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) { seen = e.isIntersecting; seen ? play() : pause(); });
-        }, { threshold: .35 }).observe(stage);
-    } else { play(); }
-    show(0);
-})();
-</script>
