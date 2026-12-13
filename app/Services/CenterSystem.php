@@ -28,9 +28,17 @@ class CenterSystem
             return (bool) $registration->center_rec_id;
         }
 
-        $code = CourseOffer::where('slug', $registration->course_key)->value('center_course_code');
-        if (blank($code)) {
-            return $this->failed($registration, 'الدورة ما إلها "كود الدورة بالنظام" — حطّه من تعديل الدورة');
+        if ($registration->isPackage()) {
+            // A session package goes in only if the center system has a code for it (config/center.php)
+            $code = CourseRegistration::package($registration->course_key)['center_code'] ?? null;
+            if (blank($code)) {
+                return $this->failed($registration, 'باقة جلسات — سجّلوها بالنظام يدوياً ونسّقوا مواعيد الجلسات مع العميل');
+            }
+        } else {
+            $code = CourseOffer::where('slug', $registration->course_key)->value('center_course_code');
+            if (blank($code)) {
+                return $this->failed($registration, 'الدورة ما إلها "كود الدورة بالنظام" — حطّه من تعديل الدورة');
+            }
         }
 
         $payment = match ($registration->payment_method) {

@@ -25,4 +25,16 @@ return [
 
     // Session length
     'session_length' => ['ar' => 'من 45 دقيقة إلى ساعة', 'en' => '45 minutes to an hour'],
+
+    // Session packages sold on the site, paid with deema (4 installments). The key is stored as the
+    // registration's course_key and always starts with "pkg-", so it can never clash with a course.
+    // center_code: the package's code in the center system, if it has one; empty = the secretaries enter it by hand.
+    'packages' => [
+        'pkg-specialist-5' => [
+            'sessions'    => 5,
+            'price'       => 200,
+            'title'       => ['ar' => 'باقة 5 جلسات مع أخصائي', 'en' => '5 sessions with a specialist'],
+            'center_code' => env('CENTER_PACKAGE_CODE_SPECIALIST_5'),
+        ],
+    ],
 ];

@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 class CourseRegistration extends Model
 {
     protected $fillable = [
-        'course_key', 'name', 'phone', 'email',
+        'course_key', 'name', 'phone', 'email', 'customer_note', 'terms_accepted_at',
         'discount_code_id', 'discount_code',
         'original_amount', 'discount_amount', 'final_amount',
         'status', 'invoice_id', 'payment_id', 'payment_method', 'paid_at', 'admin_notes',
@@ -26,6 +26,7 @@ class CourseRegistration extends Model
         'discount_amount' => 'decimal:3',
         'final_amount'    => 'decimal:3',
         'paid_at'         => 'datetime',
+        'terms_accepted_at' => 'datetime',
         'followed_up_at'  => 'datetime',
         'review_requested_at' => 'datetime',
         'center_synced_at' => 'datetime',
@@ -87,7 +88,24 @@ class CourseRegistration extends Model
 
     public function offer(): ?array
     {
+        if ($this->isPackage()) {
+            $package = self::package($this->course_key);
+            return $package ? ['title' => $package['title'], 'price' => $package['price'], 'is_package' => true] : null;
+        }
+
         return CourseOffer::where('slug', $this->course_key)->first()?->toOfferArray();
+    }
+
+    /** A session package (config/center.php "packages"), not a course. */
+    public function isPackage(): bool
+    {
+        return str_starts_with((string) $this->course_key, 'pkg-');
+    }
+
+    /** A package from config/center.php: ['sessions', 'price', 'title' => ['ar', 'en'], 'center_code'], or null. */
+    public static function package(string $key): ?array
+    {
+        return str_starts_with($key, 'pkg-') ? config('center.packages.' . $key) : null;
     }
 
     /**
@@ -142,10 +160,10 @@ class CourseRegistration extends Model
         return rtrim(rtrim(number_format(self::giftAmount(), 3), '0'), '.');
     }
 
-    /** Paid without any discount code while gift codes are switched on. */
+    /** Paid for a course without any discount code while gift codes are switched on (packages earn none). */
     public function rewardEligible(): bool
     {
-        return $this->status === 'paid' && !$this->discount_code_id && !$this->bundle_key && self::giftAmount() > 0;
+        return $this->status === 'paid' && !$this->discount_code_id && !$this->bundle_key && !$this->isPackage() && self::giftAmount() > 0;
     }
 
     /** The gift code this registration earned. */
@@ -182,13 +200,15 @@ class CourseRegistration extends Model
         $lines = [
             'تسجيل مدفوع جديد #' . $this->id,
             '',
-            'الدورة: ' . ($this->offer()['title']['ar'] ?? $this->course_key),
+            ($this->isPackage() ? 'الباقة: ' : 'الدورة: ') . ($this->offer()['title']['ar'] ?? $this->course_key),
             'الاسم: ' . $this->name,
             'الهاتف: ' . $this->phone,
             'الإيميل: ' . ($this->email ?: '—'),
             'المبلغ: ' . number_format((float) $this->final_amount, 3) . ' د.ك' . ($this->discount_code ? ' (كود: ' . $this->discount_code . ')' : '')
                 . ($this->bundle_key ? ' — ضمن ' . ($this->bundle()?->title_ar ?? 'عرض') . ' (المجموع ' . number_format($this->amountDue(), 3) . ' د.ك)' : ''),
             'طريقة الدفع: ' . ($this->payment_method ?: '—'),
+            ...($this->customer_note ? ['مجال الجلسات: ' . $this->customer_note] : []),
+            ...($this->isPackage() ? ['', 'تواصلوا مع العميل لاختيار الأخصائي وتحديد مواعيد الجلسات.'] : []),
             '',
             route('admin.registrations'),
         ];

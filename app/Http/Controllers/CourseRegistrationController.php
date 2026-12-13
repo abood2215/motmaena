@@ -24,7 +24,89 @@ class CourseRegistrationController extends Controller
         'not_yours'    => ['ar' => 'هذا الكود شخصي لصاحبه — سجّل بنفس رقم الهاتف اللي أخذت عليه الكود', 'en' => 'This personal code only works with the phone number it was issued to'],
     ];
 
+    /** The session package sold on the consultations page (config/center.php "packages"). */
+    public const PACKAGE = 'pkg-specialist-5';
+
+    /** What the package sessions are about, chosen on the form (helps the team pick the specialist). */
+    public const PACKAGE_AREAS = [
+        'family'    => ['ar' => 'أسرية أو زوجية', 'en' => 'Family or marital'],
+        'parenting' => ['ar' => 'تربوية', 'en' => 'Parenting'],
+        'social'    => ['ar' => 'اجتماعية', 'en' => 'Social'],
+        'self'      => ['ar' => 'تطوير الذات', 'en' => 'Self-development'],
+        'unsure'    => ['ar' => 'لست متأكداً، ساعدوني أختار', 'en' => 'Not sure, help me choose'],
+    ];
+
     public function __construct(private MyFatoorah $myFatoorah, private Deema $deema) {}
+
+    /** Five sessions with a specialist, paid with deema; the policies are shown and accepted before paying. */
+    public function showPackage()
+    {
+        $package = CourseRegistration::package(self::PACKAGE);
+        abort_unless($package, 404);
+
+        return view('package-register', [
+            'package'      => $package,
+            'packageKey'   => self::PACKAGE,
+            'areas'        => self::PACKAGE_AREAS,
+            'deemaEnabled' => $this->deema->enabled(),
+        ]);
+    }
+
+    public function storePackage(Request $request)
+    {
+        $package = CourseRegistration::package(self::PACKAGE);
+        abort_unless($package, 404);
+
+        $data = $request->validate([
+            'name'  => 'required|string|max:120',
+            'phone' => ['required', 'string', 'regex:/^\+?[0-9\s\-]{8,16}$/'],
+            'email' => 'nullable|email|max:150',
+            'area'  => ['nullable', \Illuminate\Validation\Rule::in(array_keys(self::PACKAGE_AREAS))],
+            'agree' => 'accepted',
+        ], [
+            'agree.accepted' => $this->t('اقرأ الشروط والسياسات ثم ضع علامة الموافقة لتكمل.', 'Please read the terms and policies, then tick the box to continue.'),
+        ]);
+
+        $price = round((float) $package['price'], 3);
+        $registration = CourseRegistration::create([
+            'course_key'        => self::PACKAGE,
+            'name'              => $data['name'],
+            'phone'             => $this->localMobile($data['phone']),
+            'email'             => $data['email'] ?? null,
+            'customer_note'     => isset($data['area']) ? self::PACKAGE_AREAS[$data['area']]['ar'] : null,
+            'original_amount'   => $price,
+            'discount_amount'   => 0,
+            'final_amount'      => $price,
+            'payment_method'    => 'deema',
+            'terms_accepted_at' => now(),
+        ] + array_filter(session('visit_source', []), fn ($v) => $v !== null));
+
+        if ($this->deema->enabled()) {
+            return $this->payWithDeema($registration);
+        }
+
+        // deema is not connected on the site yet: the request is kept, and the team sends the deema link on WhatsApp
+        return redirect()->route('package.received', ['registration' => $registration->id, 'sig' => self::deemaSignature($registration)]);
+    }
+
+    /** "Your request arrived" page, when the package was requested while deema is not connected. */
+    public function packageReceived(Request $request, CourseRegistration $registration)
+    {
+        abort_unless($registration->isPackage() && hash_equals(self::deemaSignature($registration), (string) $request->query('sig')), 404);
+
+        return $registration->status === 'paid'
+            ? redirect()->route('registration.done', $registration->review_token)
+            : $this->packageResult($registration, 'received');
+    }
+
+    private function packageResult(CourseRegistration $registration, string $state)
+    {
+        return view('package-result', [
+            'registration' => $registration,
+            'package'      => CourseRegistration::package($registration->course_key),
+            'state'        => $state, // paid | failed | received
+        ]);
+    }
 
     public function show(string $offerKey)
     {
@@ -259,15 +341,20 @@ class CourseRegistrationController extends Controller
         $returnUrl = route('payment.deema.return', ['registration' => $registration->id, 'sig' => self::deemaSignature($registration)]);
 
         try {
-            $order = $this->deema->createPurchase($registration->amountDue(), ($registration->bundle_group ? 'BND-' : 'REG-') . $registration->id, $returnUrl, $returnUrl);
+            $prefix = match (true) {
+                (bool) $registration->bundle_group => 'BND-',
+                $registration->isPackage()         => 'PKG-',
+                default                            => 'REG-',
+            };
+            $order = $this->deema->createPurchase($registration->amountDue(), $prefix . $registration->id, $returnUrl, $returnUrl);
         } catch (\Throwable $e) {
             Log::error('deema purchase error', ['registration' => $registration->id, 'error' => $e->getMessage()]);
             $group->each->update(['status' => 'failed']);
 
-            return back()->withInput()->withErrors(['payment' => $this->t(
-                'تعذّر التقسيط عبر deema حالياً. جرّب الدفع بالبطاقة أو تواصل معنا عبر واتساب.',
-                'Could not start deema installments right now. Try paying by card or contact us on WhatsApp.'
-            )]);
+            return back()->withInput()->withErrors(['payment' => $registration->isPackage()
+                ? $this->t('تعذّر الوصول إلى deema حالياً. حاول بعد قليل أو تواصل معنا عبر واتساب.', 'Could not reach deema right now. Please try again shortly or contact us on WhatsApp.')
+                : $this->t('تعذّر التقسيط عبر deema حالياً. جرّب الدفع بالبطاقة أو تواصل معنا عبر واتساب.', 'Could not start deema installments right now. Try paying by card or contact us on WhatsApp.'),
+            ]);
         }
 
         $group->each->update(['invoice_id' => (string) $order['order_reference']]);
@@ -379,6 +466,10 @@ class CourseRegistrationController extends Controller
 
     private function result(CourseRegistration $registration)
     {
+        if ($registration->isPackage()) {
+            return $this->packageResult($registration, $registration->status === 'paid' ? 'paid' : 'failed');
+        }
+
         return view('course-register-result', [
             'registration' => $registration,
             'offer'        => $registration->offer(),

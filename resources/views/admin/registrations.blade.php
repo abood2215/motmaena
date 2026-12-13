@@ -70,7 +70,11 @@
             @if($r->email)<div class="small ltr">{{ $r->email }}</div>@endif
           </td>
           <td><a class="ltr" href="https://wa.me/{{ $wa }}" target="_blank" style="color:inherit;font-weight:700">{{ $r->phone }}</a></td>
-          <td class="small">{{ $offer['title']['ar'] ?? $r->course_key }}@if($r->bundle_key)<div><span class="tag code" style="font-size:10px">ضمن عرض الدورتين</span></div>@endif</td>
+          <td class="small">
+            {{ $offer['title']['ar'] ?? $r->course_key }}@if($r->bundle_key)<div><span class="tag code" style="font-size:10px">ضمن عرض الدورتين</span></div>@endif
+            @if($r->customer_note)<div>المجال: <strong>{{ $r->customer_note }}</strong></div>@endif
+            @if($r->terms_accepted_at)<div title="{{ $r->terms_accepted_at->format('Y-m-d H:i') }}">✓ وافق على الشروط قبل الدفع</div>@endif
+          </td>
           <td>
             @if($r->discount_code)
               <span class="tag code">{{ $r->discount_code }}</span>
@@ -112,7 +116,7 @@
               @if($isFollowUp)
                 <a href="#" class="btn btn-sm" style="background:#25d366;color:#fff"
                    data-wa="{{ $wa }}" data-name="{{ $r->name }}" data-course="{{ $offer['title']['ar'] ?? '' }}"
-                   data-link="{{ route('course.register', $r->course_key) }}" onclick="return sendFollowUp(this)">واتساب</a>
+                   data-link="{{ $r->isPackage() ? route('package.show') : route('course.register', $r->course_key) }}" data-package="{{ $r->isPackage() ? '1' : '' }}" onclick="return sendFollowUp(this)">واتساب</a>
                 <form method="POST" action="{{ route('admin.registrations.followed', $r) }}" class="inline">@csrf
                   <button class="btn btn-outline btn-sm">تم التواصل ✓</button>
                 </form>
@@ -144,7 +148,8 @@ function sendFollowUp(btn) {
   var msg = 'مرحباً ' + d.name + ' 🌷\n'
           + 'لاحظنا إنك بلّشت التسجيل في ' + d.course + ' وما اكتمل الدفع.\n'
           + 'إذا واجهتك أي مشكلة أو عندك سؤال، إحنا جاهزين نساعدك.\n';
-  if (code) msg += '\nوكهدية منا، استخدم كود الخصم ' + code + ' عند التسجيل 🎁\n';
+  if (d.package) msg += 'إذا حاب نرسل لك رابط التقسيط من deema هون على الواتساب.\n';
+  else if (code) msg += '\nوكهدية منا، استخدم كود الخصم ' + code + ' عند التسجيل 🎁\n'; // codes don't apply to packages
   msg += '\nرابط التسجيل: ' + d.link + '\n\nمركز مطمئنة';
   window.open('https://wa.me/' + d.wa + '?text=' + encodeURIComponent(msg), '_blank');
   return false;

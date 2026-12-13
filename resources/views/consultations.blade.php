@@ -11,6 +11,7 @@
     $lang = $isAr ? 'ar' : 'en';
     $t = fn ($ar, $en) => $isAr ? $ar : $en;
     $price = config('center.prices');
+    $pkg = config('center.packages.pkg-specialist-5'); // the session package (paid with deema)
     $bookText = $t('مرحباً، أريد حجز استشارة', 'Hello, I want to book a consultation');
     $waBook = 'https://wa.me/' . $site['whatsapp'] . '?text=' . urlencode($bookText);
     $waPretty = \App\Models\SiteSetting::pretty($site['whatsapp']);
@@ -51,7 +52,7 @@
         ['q' => 'كيف يتم اختيار الأخصائي المناسب لي؟', 'a' => 'عند التواصل عبر واتساب سيسألك الفريق بعض الأسئلة البسيطة ثم يرشدك إلى الأخصائي الأنسب لطبيعة استشارتك سواء كانت أسرية أو تربوية أو اجتماعية.'],
         ['q' => 'هل يمكن الحجز لجلسة مع الدكتور طارق مباشرة؟', 'a' => 'نعم، يمكنك حجز جلسة هاتفية مع الدكتور طارق الحبيب مباشرة حسب توافر المواعيد. تواصل مع الفريق وسيؤكدون لك الموعد المتاح.'],
         ['q' => 'كم مدة الجلسة؟', 'a' => 'مدة الجلسة من 45 دقيقة إلى ساعة.'],
-        ['q' => 'كم سعر الاستشارة؟', 'a' => 'الجلسة الفردية مع أخصائي ' . $price['specialist'] . ' د.ك. ومع أ.د. طارق الحبيب: الجلسة الأولى ' . $price['dr_tariq_first'] . ' د.ك، وجلسة المتابعة ' . $price['dr_tariq_follow_up'] . ' د.ك.'],
+        ['q' => 'كم سعر الاستشارة؟', 'a' => 'الجلسة الفردية مع أخصائي ' . $price['specialist'] . ' د.ك. ومع أ.د. طارق الحبيب: الجلسة الأولى ' . $price['dr_tariq_first'] . ' د.ك، وجلسة المتابعة ' . $price['dr_tariq_follow_up'] . ' د.ك. وباقة ' . $pkg['sessions'] . ' جلسات مع أخصائي بـ ' . $pkg['price'] . ' د.ك، وتُقسّط على 4 دفعات مع deema.'],
         ['q' => 'هل يمكن الحجز عن بعد (أونلاين)؟', 'a' => 'نعم، نوفر جلسات عن بعد لمن لا يستطيع الحضور الشخصي. تتم الجلسات عبر منصات تواصل مشفّرة وآمنة.'],
         ['q' => 'ما سياسة الإلغاء؟', 'a' => 'يمكن تأجيل الموعد دون أي رسوم قبل 24 ساعة على الأقل من موعده. لا يوجد استرجاع نقدي للمبالغ المدفوعة، ويمكنك استخدام المبلغ في أي خدمة أخرى داخل المركز.'],
         ['q' => 'هل تتوفر استشارات نفسية؟', 'a' => 'خدمة الاستشارات النفسية غير متاحة حاليًا، ويعمل المركز على تجهيزها وسيتم الإعلان عن موعد إطلاقها قريبًا.'],
@@ -63,20 +64,13 @@
         ['q' => 'How is the right specialist chosen for me?', 'a' => 'When you contact us via WhatsApp, the team will ask a few simple questions and then guide you to the specialist best suited for your consultation type — family, educational, or social.'],
         ['q' => 'Can I book directly with Dr. Tariq?', 'a' => 'Yes, you can book a phone session with Dr. Tariq Al-Habib directly, based on appointment availability. Contact the team and they\'ll confirm an available time.'],
         ['q' => 'How long is a session?', 'a' => 'A session lasts from 45 minutes to an hour.'],
-        ['q' => 'How much is a consultation?', 'a' => 'A one-to-one session with a specialist is ' . $price['specialist'] . ' KWD. With Prof. Dr. Tariq Al-Habib: ' . $price['dr_tariq_first'] . ' KWD for the first session and ' . $price['dr_tariq_follow_up'] . ' KWD for a follow-up.'],
+        ['q' => 'How much is a consultation?', 'a' => 'A one-to-one session with a specialist is ' . $price['specialist'] . ' KWD. With Prof. Dr. Tariq Al-Habib: ' . $price['dr_tariq_first'] . ' KWD for the first session and ' . $price['dr_tariq_follow_up'] . ' KWD for a follow-up. A package of ' . $pkg['sessions'] . ' sessions with a specialist is ' . $pkg['price'] . ' KWD, payable in 4 installments with deema.'],
         ['q' => 'Can I book online (remote sessions)?', 'a' => 'Yes, we offer remote sessions for those who cannot attend in person. Sessions are conducted via secure, encrypted communication platforms.'],
         ['q' => 'What is the cancellation policy?', 'a' => 'Appointments can be rescheduled free of charge at least 24 hours in advance. Payments are not refunded in cash, but you can use the amount for any other service at the Center.'],
         ['q' => 'Are psychological consultations available?', 'a' => 'Psychological consultations are not available yet; the center is preparing the service and will announce its launch date soon.'],
     ];
 
-    $terms = [
-        ['calendar', $t('المواعيد والحجز', 'Appointments & Booking'), $t('يُعدّ الموعد محجوزاً فور تأكيده من الفريق. الإلغاء قبل 24 ساعة مجاني.', 'Appointment is confirmed upon team confirmation. Cancellation 24+ hours ahead is free of charge.')],
-        ['clock',    $t('التأخر والغياب', 'Late Arrival & No-Shows'), $t('التأخر أكثر من 15 دقيقة يُعدّ غياباً. تُطبَّق رسوم الموعد الكامل.', 'Arriving 15+ minutes late is considered a no-show. Full session fee applies.')],
-        ['lock',     $t('السرية التامة', 'Full Confidentiality'), $t('جميع محتويات الجلسات سرية بالكامل ولا تُشارك مع أي طرف.', 'All session content is fully confidential and never shared with any party.')],
-        ['people',   $t('أدب التعامل', 'Respectful Conduct'), $t('يُرجى الالتزام بالاحترام المتبادل طوال الجلسة. يحق للأخصائي إنهاء الجلسة عند الإخلال بذلك.', 'Mutual respect is required throughout. The specialist reserves the right to end the session if violated.')],
-        ['compass',  $t('نطاق الخدمة', 'Scope of Service'), $t('الاستشارات اجتماعية وتربوية بحتة. في حالة الحاجة لتدخل طبي يُحال المراجع للجهة المختصة.', 'Consultations are strictly social and educational. If medical intervention is needed, the client is referred appropriately.')],
-        ['card',     $t('الدفع والاسترداد', 'Payment & Refunds'), $t('رسوم الجلسة غير قابلة للاسترداد بعد إجرائها. يمكن إعادة الجدولة بشروط محددة.', 'Session fees are non-refundable once conducted. Rescheduling is possible under specific conditions.')],
-    ];
+    $terms = \App\Support\Policies::sessionTerms($isAr); // also shown before paying for the session package
 
     $types = $isAr
         ? ['استشارة زوجية', 'استشارة أسرية', 'استشارة تربوية', 'استشارة اجتماعية', 'تطوير الذات', 'استشارة هاتفية مع د. طارق']
@@ -259,6 +253,51 @@
     </div>
 </section>
 
+{{-- ═══════════════ SESSION PACKAGE (paid with deema, its own page) ═══════════════ --}}
+@if($pkg)
+@php
+    $pkgFull = $price['specialist'] * $pkg['sessions'];
+    $pkgFor = fmod($pkg['price'], $price['specialist']) == 0.0 ? (int) ($pkg['price'] / $price['specialist']) : null;
+    $pkgQuarter = rtrim(rtrim(number_format($pkg['price'] / 4, 3), '0'), '.');
+    $nAr = fn ($n) => [3 => 'ثلاث', 4 => 'أربع', 5 => 'خمس', 6 => 'ست', 8 => 'ثماني', 10 => 'عشر'][$n] ?? $n;
+    $nEn = fn ($n) => [3 => 'three', 4 => 'four', 5 => 'five', 6 => 'six', 8 => 'eight', 10 => 'ten'][$n] ?? $n;
+    $pkgCheaper = $pkgFor && $pkgFor < $pkg['sessions'];
+@endphp
+<style>
+    .cs-split { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .cs-split div { text-align: center; }
+    .cs-split i { display: block; height: 4px; border-radius: 99px; background: rgba(255,255,255,.18); margin-bottom: 10px; }
+    .cs-split div:first-child i { background: #d9c4a0; }
+    .cs-split b { display: block; font-size: 22px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+    .cs-split span { display: block; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.55); margin-top: 2px; }
+</style>
+<section id="package" class="lx-ink scroll-mt-20" data-track-location="package">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+        <div class="lg:col-span-7">
+            <p class="lx-label mb-4" style="color: #d9c4a0">{{ $t('باقة جلسات', 'Session package') }}</p>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white leading-snug mb-4">
+                {{ $t($nAr($pkg['sessions']) . ' جلسات مع أخصائي', ucfirst($nEn($pkg['sessions'])) . ' sessions with a specialist') }}@if($pkgCheaper){{ $t('، بسعر ' . $nAr($pkgFor) . '.', ', for the price of ' . $nEn($pkgFor) . '.') }}@endif
+            </h2>
+            <p class="text-white/70 font-semibold leading-loose max-w-xl">
+                {{ $t($pkg['price'] . ' د.ك بدل ' . $pkgFull . '، تقسّطها على 4 دفعات مع deema. تقرأ الشروط وتشترك من الموقع، ونتواصل معك لاختيار الأخصائي والمواعيد.', $pkg['price'] . ' KWD instead of ' . $pkgFull . ', in 4 payments with deema. Read the terms and subscribe on the site; we then agree your specialist and times with you.') }}
+            </p>
+        </div>
+        <div class="lg:col-span-5">
+            <div class="flex items-center gap-3 mb-5">
+                <img src="{{ asset('deema-logo.webp') }}" alt="deema" width="160" height="112" loading="lazy" decoding="async" class="h-6 w-auto object-contain" style="filter: brightness(0) invert(1)">
+                <span class="text-xs font-bold text-white/60">{{ $t('4 دفعات × ' . $pkgQuarter . ' د.ك', '4 × ' . $pkgQuarter . ' KWD') }}</span>
+            </div>
+            <div class="cs-split mb-7">
+                @for($p = 1; $p <= 4; $p++)
+                    <div><i></i><b>{{ $pkgQuarter }}</b><span>{{ $p === 1 ? $t('اليوم', 'Today') : $t('الدفعة ' . $p, 'Payment ' . $p) }}</span></div>
+                @endfor
+            </div>
+            <a href="{{ route('package.show') }}" class="lx-btn lx-btn-light w-full">{{ $t('تفاصيل الباقة والاشتراك', 'Package details & subscribe') }}</a>
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- ═══════════════ BOOKING: steps + the form, side by side ═══════════════ --}}
 <section id="book" class="lx-ivory lx-section scroll-mt-20" data-track-location="steps">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
@@ -277,6 +316,12 @@
                     <span class="font-bold" style="color: var(--ink)">{{ $t('جلسة فردية مع أخصائي', 'One-to-one session with a specialist') }}</span>
                     <span class="font-extrabold whitespace-nowrap" style="color: var(--ink)">{{ $price['specialist'] }} <small class="lx-muted">{{ $t('د.ك', 'KWD') }}</small></span>
                 </div>
+                @if($pkg)
+                <div class="flex items-center justify-between gap-4 py-4 border-t" style="border-color: var(--line)">
+                    <span class="font-bold" style="color: var(--ink)">{{ $t('باقة ' . $pkg['sessions'] . ' جلسات مع أخصائي', $pkg['sessions'] . '-session package with a specialist') }}<a href="{{ route('package.show') }}" class="block text-xs lx-link mt-0.5">{{ $t('4 دفعات مع deema · التفاصيل', '4 payments with deema · details') }}</a></span>
+                    <span class="font-extrabold whitespace-nowrap" style="color: var(--ink)">{{ $pkg['price'] }} <small class="lx-muted">{{ $t('د.ك', 'KWD') }}</small></span>
+                </div>
+                @endif
                 <div class="flex items-center justify-between gap-4 py-4 border-t" style="border-color: var(--line)">
                     <span class="font-bold" style="color: var(--ink)">{{ $t('مع أ.د. طارق الحبيب', 'With Prof. Dr. Tariq Al-Habib') }}<small class="block text-xs lx-muted font-semibold mt-0.5">{{ $t('جلسة المتابعة ' . $price['dr_tariq_follow_up'] . ' د.ك', 'Follow-up session ' . $price['dr_tariq_follow_up'] . ' KWD') }}</small></span>
                     <span class="font-extrabold whitespace-nowrap text-end" style="color: var(--ink)">{{ $price['dr_tariq_first'] }} <small class="lx-muted">{{ $t('د.ك', 'KWD') }}</small><small class="block text-xs lx-muted font-semibold">{{ $t('الجلسة الأولى', 'first session') }}</small></span>

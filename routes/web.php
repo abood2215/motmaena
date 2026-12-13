@@ -50,7 +50,7 @@ Route::redirect('/refund-policy', '/policies#refund');
 
 Route::get('/sitemap.xml', function () {
     // Static pages have no reliable edit date, so they go in without <lastmod>
-    $urls = collect(['home', 'courses', 'packages', 'sessions', 'consultations', 'policies'])
+    $urls = collect(['home', 'courses', 'packages', 'sessions', 'consultations', 'package.show', 'policies'])
         ->map(fn ($r) => ['loc' => route($r), 'lastmod' => null]);
 
     // Only courses that are open for registration (active and not yet held); ended ones are left out
@@ -86,6 +86,12 @@ Route::post('/register/{offer}', [CourseRegistrationController::class, 'store'])
 Route::post('/notify', [LeadController::class, 'store'])->middleware('throttle:6,1')->name('leads.store');
 Route::get('/review/{token}', [ReviewController::class, 'show'])->name('review.show');
 Route::post('/review/{token}', [ReviewController::class, 'store'])->middleware('throttle:6,1')->name('review.store');
+
+// Session package with a specialist, paid with deema
+Route::get('/consultations/package', [CourseRegistrationController::class, 'showPackage'])->name('package.show');
+Route::post('/consultations/package', [CourseRegistrationController::class, 'storePackage'])
+    ->middleware('throttle:10,1')->name('package.store');
+Route::get('/consultations/package/received/{registration}', [CourseRegistrationController::class, 'packageReceived'])->name('package.received');
 
 Route::get('/done/{token}', [CourseRegistrationController::class, 'done'])->name('registration.done');
 
