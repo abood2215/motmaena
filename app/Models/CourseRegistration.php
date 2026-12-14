@@ -44,12 +44,16 @@ class CourseRegistration extends Model
     }
 
     /**
-     * Started but never paid, not yet contacted, and the same phone hasn't paid for that course since.
+     * Started but never paid, not yet contacted, the course can still be paid for,
+     * and the same phone hasn't paid for that course since.
      */
     public function scopeNeedsFollowUp($query)
     {
         return $query->where('status', '!=', 'paid')
             ->whereNull('followed_up_at')
+            // Only people who can still pay: a package, or a course that is still open (not held, not closed)
+            ->where(fn ($q) => $q->where('course_key', 'like', 'pkg-%')
+                ->orWhereIn('course_key', CourseOffer::open()->select('slug')))
             ->whereNotExists(function ($q) {
                 $q->selectRaw('1')->from('course_registrations as paid_reg')
                     ->whereColumn('paid_reg.phone', 'course_registrations.phone')
