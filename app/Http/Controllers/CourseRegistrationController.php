@@ -99,6 +99,83 @@ class CourseRegistrationController extends Controller
             : $this->packageResult($registration, 'received');
     }
 
+    /** "Complete your payment" link for an unpaid registration: the team sends it on WhatsApp. */
+    public static function resumeUrl(CourseRegistration $registration): string
+    {
+        return route('payment.resume', ['registration' => $registration->id, 'sig' => self::resumeSignature($registration)]);
+    }
+
+    private static function resumeSignature(CourseRegistration $registration): string
+    {
+        return hash_hmac('sha256', 'resume:' . $registration->id, config('app.key'));
+    }
+
+    /**
+     * The customer left the payment page: this link opens a new payment for the same registration
+     * (same amount, same way of paying), without filling the form again. If the earlier payment went
+     * through in the meantime, it says so instead of charging twice.
+     */
+    public function resumePayment(Request $request, CourseRegistration $registration)
+    {
+        abort_unless(hash_equals(self::resumeSignature($registration), (string) $request->query('sig')), 404);
+
+        $done = fn () => redirect()->route('registration.done', $registration->review_token);
+        if ($registration->status === 'paid') {
+            return $done();
+        }
+
+        $page = match (true) {
+            $registration->isPackage()      => route('package.show'),
+            (bool) $registration->bundle_key => route('bundle.register', $registration->bundle_key),
+            default                          => route('course.register', $registration->course_key),
+        };
+
+        // A course that has ended or filled up can't be paid for any more: its page explains
+        if (!$registration->isPackage() && !$registration->group()->every(fn ($r) => ($o = CourseOffer::findActive($r->course_key)) && !$o->toOfferArray()['is_full'])) {
+            return redirect($page);
+        }
+
+        // Paid on the earlier payment page after all?
+        if ($registration->invoice_id) {
+            try {
+                if ($registration->payment_method === 'deema') {
+                    self::applyDeemaStatus($registration, $this->deema->order($registration->invoice_id));
+                } else {
+                    $status = $this->myFatoorah->getPaymentStatus($registration->invoice_id, 'InvoiceId');
+                    if (($status['InvoiceStatus'] ?? null) === 'Paid') {
+                        self::applyStatus($registration, $status);
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('resume: earlier payment lookup failed', ['registration' => $registration->id, 'error' => $e->getMessage()]);
+            }
+            if ($registration->status === 'paid') {
+                return $done();
+            }
+        }
+
+        // Keep the earlier reference where the team can see it, in case that payment is completed later
+        foreach ($registration->group() as $row) {
+            $row->update([
+                'status'      => 'pending',
+                'admin_notes' => $row->invoice_id ? trim($row->admin_notes . "\nرقم دفع سابق: " . $row->invoice_id) : $row->admin_notes,
+            ]);
+        }
+        $registration->refresh();
+
+        if ($registration->payment_method === 'deema') {
+            return $this->deema->enabled()
+                ? $this->payWithDeema($registration, $page)
+                : redirect($page);
+        }
+
+        return $this->payWithCard($registration, $registration->group()->map(fn ($r) => [
+            'ItemName'  => $r->offer()['title'][app()->getLocale()] ?? $r->course_key,
+            'Quantity'  => 1,
+            'UnitPrice' => (float) $r->final_amount,
+        ])->values()->all(), $page);
+    }
+
     private function packageResult(CourseRegistration $registration, string $state)
     {
         return view('package-result', [
@@ -281,7 +358,7 @@ class CourseRegistrationController extends Controller
     }
 
     /** One MyFatoorah invoice for the registration (or its whole bundle). */
-    private function payWithCard(CourseRegistration $registration, array $items)
+    private function payWithCard(CourseRegistration $registration, array $items, ?string $onError = null)
     {
         $group = $registration->group();
 
@@ -302,7 +379,7 @@ class CourseRegistrationController extends Controller
             Log::error('MyFatoorah SendPayment error', ['registration' => $registration->id, 'error' => $e->getMessage()]);
             $group->each->update(['status' => 'failed']);
 
-            return back()->withInput()->withErrors(['payment' => $this->t(
+            return ($onError ? redirect($onError) : back())->withInput()->withErrors(['payment' => $this->t(
                 'تعذّر إنشاء رابط الدفع حالياً، حاول مرة أخرى أو تواصل معنا عبر واتساب.',
                 'Could not create the payment link right now. Please try again or contact us on WhatsApp.'
             )]);
@@ -334,7 +411,7 @@ class CourseRegistrationController extends Controller
             : $this->result($registration);
     }
 
-    private function payWithDeema(CourseRegistration $registration)
+    private function payWithDeema(CourseRegistration $registration, ?string $onError = null)
     {
         $group = $registration->group();
         $group->each->update(['payment_method' => 'deema']);
@@ -351,7 +428,7 @@ class CourseRegistrationController extends Controller
             Log::error('deema purchase error', ['registration' => $registration->id, 'error' => $e->getMessage()]);
             $group->each->update(['status' => 'failed']);
 
-            return back()->withInput()->withErrors(['payment' => $registration->isPackage()
+            return ($onError ? redirect($onError) : back())->withInput()->withErrors(['payment' => $registration->isPackage()
                 ? $this->t('تعذّر الوصول إلى deema حالياً. حاول بعد قليل أو تواصل معنا عبر واتساب.', 'Could not reach deema right now. Please try again shortly or contact us on WhatsApp.')
                 : $this->t('تعذّر التقسيط عبر deema حالياً. جرّب الدفع بالبطاقة أو تواصل معنا عبر واتساب.', 'Could not start deema installments right now. Try paying by card or contact us on WhatsApp.'),
             ]);

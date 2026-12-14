@@ -119,8 +119,47 @@ class SpecialistPackageTest extends TestCase
         $this->subscribe();
         $returnUrl = Http::recorded()->first()[0]['merchant_urls']['success'];
 
-        $this->get($returnUrl)->assertOk()->assertSee('لم يكتمل الدفع')->assertSee(route('package.show'), false);
-        $this->assertSame('failed', CourseRegistration::first()->status);
+        $reg = CourseRegistration::first();
+        $this->get($returnUrl)->assertOk()->assertSee('لم يكتمل الدفع')
+            ->assertSee(\App\Http\Controllers\CourseRegistrationController::resumeUrl($reg), false);
+        $this->assertSame('failed', $reg->fresh()->status);
+    }
+
+    public function test_the_complete_payment_link_opens_a_new_deema_payment_without_the_form(): void
+    {
+        $this->fakeDeema('pending');
+        $this->subscribe();
+        $reg = CourseRegistration::first();
+        $link = \App\Http\Controllers\CourseRegistrationController::resumeUrl($reg);
+
+        // The team has the link in the admin, and the follow-up WhatsApp message carries it
+        $this->withSession(['admin_auth' => true])->get('/admin/registrations')->assertSee('رابط إكمال الدفع')->assertSee($link, false);
+
+        $this->get($link)->assertRedirect('https://pay.deema.test/?order_reference=' . self::REF);
+
+        // It first checked the earlier order, then opened a new one for the same 200, same registration
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/retrieve_by_reference'));
+        $this->assertSame(2, collect(Http::recorded())->filter(fn ($pair) => $pair[0]->url() === 'https://deema.test/api/merchant/v1/purchase'
+            && $pair[0]['amount'] == 200 && $pair[0]['merchant_order_id'] === 'PKG-' . $reg->id)->count());
+        $this->assertSame(1, CourseRegistration::count());
+        $this->assertSame('pending', $reg->fresh()->status);
+        $this->assertStringContainsString('رقم دفع سابق: ' . self::REF, $reg->fresh()->admin_notes);
+
+        // A wrong key does nothing
+        $this->get('/pay/' . $reg->id . '?sig=nope')->assertNotFound();
+    }
+
+    public function test_the_link_does_not_charge_twice_when_the_earlier_payment_went_through(): void
+    {
+        $this->fakeDeema('fully_captured');
+        $this->subscribe();
+        $reg = CourseRegistration::first();
+
+        $this->get(\App\Http\Controllers\CourseRegistrationController::resumeUrl($reg))
+            ->assertRedirect(route('registration.done', $reg->fresh()->review_token));
+
+        $this->assertSame('paid', $reg->fresh()->status);
+        $this->assertSame(1, collect(Http::recorded())->filter(fn ($pair) => $pair[0]->url() === 'https://deema.test/api/merchant/v1/purchase')->count());
     }
 
     public function test_the_webhook_confirms_a_package_too(): void

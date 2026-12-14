@@ -95,7 +95,10 @@ Route::get('/consultations/package/received/{registration}', [CourseRegistration
 
 Route::get('/done/{token}', [CourseRegistrationController::class, 'done'])->name('registration.done');
 
-Route::get('/payment/callback', [CourseRegistrationController::class, 'callback'])->name('payment.callback');
+// "Complete your payment" link the team sends to someone who left the payment page
+Route::get('/pay/{registration}', [CourseRegistrationController::class, 'resumePayment'])
+    ->middleware('throttle:10,1')->name('payment.resume');
+Route::get('/payment/callback',[CourseRegistrationController::class, 'callback'])->name('payment.callback');
 Route::get('/payment/deema/{registration}', [CourseRegistrationController::class, 'deemaReturn'])->name('payment.deema.return');
 Route::post('/webhooks/deema', [CourseRegistrationController::class, 'deemaWebhook'])
     ->middleware('throttle:60,1')->name('webhooks.deema'); // CSRF-exempt in bootstrap/app.php

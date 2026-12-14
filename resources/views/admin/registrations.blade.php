@@ -116,10 +116,16 @@
               @if($isFollowUp)
                 <a href="#" class="btn btn-sm" style="background:#25d366;color:#fff"
                    data-wa="{{ $wa }}" data-name="{{ $r->name }}" data-course="{{ $offer['title']['ar'] ?? '' }}"
-                   data-link="{{ $r->isPackage() ? route('package.show') : route('course.register', $r->course_key) }}" data-package="{{ $r->isPackage() ? '1' : '' }}" onclick="return sendFollowUp(this)">واتساب</a>
+                   data-link="{{ $r->isPackage() ? route('package.show') : route('course.register', $r->course_key) }}" data-package="{{ $r->isPackage() ? '1' : '' }}"
+                   data-resume="{{ \App\Http\Controllers\CourseRegistrationController::resumeUrl($r) }}" onclick="return sendFollowUp(this)">واتساب</a>
                 <form method="POST" action="{{ route('admin.registrations.followed', $r) }}" class="inline">@csrf
                   <button class="btn btn-outline btn-sm">تم التواصل ✓</button>
                 </form>
+              @endif
+              @if($r->status !== 'paid')
+                {{-- Same amount, same way of paying, no form to fill again --}}
+                <button type="button" class="btn btn-outline btn-sm" title="رابط يفتح صفحة الدفع مباشرة لنفس التسجيل — انسخه وابعته للعميل"
+                        data-url="{{ \App\Http\Controllers\CourseRegistrationController::resumeUrl($r) }}" onclick="copyPayLink(this)">🔗 رابط إكمال الدفع</button>
               @endif
               @if($r->status !== 'paid' && $r->invoice_id)
               <form method="POST" action="{{ route('admin.registrations.verify', $r) }}" class="inline">@csrf
@@ -148,11 +154,23 @@ function sendFollowUp(btn) {
   var msg = 'مرحباً ' + d.name + ' 🌷\n'
           + 'لاحظنا إنك بلّشت التسجيل في ' + d.course + ' وما اكتمل الدفع.\n'
           + 'إذا واجهتك أي مشكلة أو عندك سؤال، إحنا جاهزين نساعدك.\n';
-  if (d.package) msg += 'إذا حاب نرسل لك رابط التقسيط من deema هون على الواتساب.\n';
-  else if (code) msg += '\nوكهدية منا، استخدم كود الخصم ' + code + ' عند التسجيل 🎁\n'; // codes don't apply to packages
-  msg += '\nرابط التسجيل: ' + d.link + '\n\nمركز مطمئنة';
+  if (code && !d.package) {
+    // A new code needs the registration page, where it is entered (codes don't apply to packages)
+    msg += '\nوكهدية منا، استخدم كود الخصم ' + code + ' عند التسجيل 🎁\n';
+    msg += '\nرابط التسجيل: ' + d.link;
+  } else {
+    // Straight back to the payment page, without filling the form again
+    msg += '\nتقدر تكمل الدفع من هالرابط مباشرة، بدون ما تعبّي بياناتك من جديد:\n' + d.resume;
+  }
+  msg += '\n\nمركز مطمئنة';
   window.open('https://wa.me/' + d.wa + '?text=' + encodeURIComponent(msg), '_blank');
   return false;
+}
+
+function copyPayLink(btn) {
+  var done = function () { var t = btn.textContent; btn.textContent = '✓ تم النسخ، ابعته للعميل'; setTimeout(function () { btn.textContent = t; }, 2000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.url).then(done, function () { prompt('انسخ الرابط:', btn.dataset.url); });
+  else prompt('انسخ الرابط:', btn.dataset.url);
 }
 </script>
 @endsection

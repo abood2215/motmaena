@@ -46,7 +46,7 @@
 
             <div class="flex flex-col sm:flex-row gap-3 justify-center">
                 @if($state === 'failed')
-                    <a href="{{ route('package.show') }}" class="lx-btn lx-btn-primary">{{ $t('حاول مرة أخرى', 'Try again') }}</a>
+                    <a href="{{ \App\Http\Controllers\CourseRegistrationController::resumeUrl($registration) }}" class="lx-btn lx-btn-primary">{{ $t('حاول مرة أخرى', 'Try again') }}</a>
                 @endif
                 <a href="{{ $wa }}" target="_blank" rel="noopener" class="lx-btn {{ $state === 'received' ? 'lx-btn-primary' : 'lx-btn-outline' }}">
                     @include('partials.lx-icon', ['i' => 'whatsapp', 'class' => '!w-5 !h-5 ' . ($state === 'received' ? '!stroke-white' : '')])
